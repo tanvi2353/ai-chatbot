@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tanvi's GPT</title>
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --surface: #ffffff;
+        --surface-muted: #f0f2f5;
+        --border: #e2e5ea;
+        --text: #111827;
+        --text-muted: #6b7280;
+        --accent: #0f766e;
+        --accent-hover: #115e59;
+        --user-bg: #111827;
+        --user-text: #ffffff;
+        --bot-bg: #f3f4f6;
+        --bot-text: #111827;
+        --badge-bg: #ecfdf5;
+        --badge-border: #a7f3d0;
+        --badge-text: #047857;
+        --error-bg: #fef2f2;
+        --error-border: #fecaca;
+        --error-text: #b91c1c;
+        --shadow: 0 12px 32px rgba(17, 24, 39, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .page {
+        min-height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .chat-shell {
+        width: 100%;
+        max-width: 780px;
+        height: min(86vh, 760px);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .chat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        flex-shrink: 0;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--badge-text);
+        background: var(--badge-bg);
+        border: 1px solid var(--badge-border);
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .clear-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease,
+          border-color 150ms ease;
+        white-space: nowrap;
+      }
+
+      .clear-btn:hover:not(:disabled) {
+        background: var(--surface-muted);
+        color: var(--text);
+      }
+
+      .clear-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        scroll-behavior: smooth;
+      }
+
+      .empty-state {
+        margin: auto;
+        text-align: center;
+        max-width: 460px;
+        padding: 24px 16px;
+      }
+
+      .empty-state h2 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+
+      .empty-state p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .starter-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .starter-btn {
+        appearance: none;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+
+      .starter-btn:hover {
+        background: var(--surface-muted);
+        border-color: #cbd5e1;
+      }
+
+      .message-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .message-row.user {
+        align-items: flex-end;
+      }
+
+      .message-row.bot {
+        align-items: flex-start;
+      }
+
+      .message-role {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        padding: 0 4px;
+      }
+
+      .bubble {
+        max-width: 82%;
+        padding: 11px 15px;
+        border-radius: 14px;
+        font-size: 14.5px;
+        line-height: 1.58;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .message-row.user .bubble {
+        background: var(--user-bg);
+        color: var(--user-text);
+        border-bottom-right-radius: 4px;
+      }
+
+      .message-row.bot .bubble {
+        background: var(--bot-bg);
+        color: var(--bot-text);
+        border: 1px solid var(--border);
+        border-bottom-left-radius: 4px;
+      }
+
+      .message-row.error .bubble {
+        background: var(--error-bg);
+        color: var(--error-text);
+        border-color: var(--error-border);
+      }
+
+      .cursor {
+        display: inline-block;
+        width: 7px;
+        height: 15px;
+        background: var(--accent);
+        vertical-align: text-bottom;
+        margin-left: 2px;
+        border-radius: 1px;
+        animation: blink 0.9s steps(1) infinite;
+      }
+
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      .composer {
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        padding: 14px 16px 16px;
+        flex-shrink: 0;
+      }
+
+      .composer-form {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px 8px 8px 14px;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+      }
+
+      .composer-form:focus-within {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      }
+
+      .message-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        resize: none;
+        background: transparent;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 14.5px;
+        line-height: 1.5;
+        max-height: 140px;
+        min-height: 24px;
+        padding: 4px 0;
+      }
+
+      .message-input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .send-btn {
+        appearance: none;
+        border: none;
+        background: var(--accent);
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, opacity 150ms ease;
+        white-space: nowrap;
+      }
+
+      .send-btn:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .send-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .send-btn.stop {
+        background: #b91c1c;
+      }
+
+      .send-btn.stop:hover {
+        background: #991b1b;
+      }
+
+      .composer-hint {
+        margin: 8px 2px 0;
+        font-size: 12px;
+        color: var(--text-muted);
+        text-align: right;
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding: 0;
+        }
+
+        .chat-shell {
+          max-width: 100%;
+          height: 100vh;
+          height: 100dvh;
+          border-radius: 0;
+          border: none;
+          box-shadow: none;
+        }
+
+        .bubble {
+          max-width: 90%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .messages {
+          scroll-behavior: auto;
+        }
+
+        .cursor {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <main class="chat-shell" aria-label="Tanvi's GPT chat">
+        <header class="chat-header">
+          <div class="header-left">
+            <h1 class="brand-title">Tanvi's GPT</h1>
+            <span class="status-badge" aria-label="Status: Online">🟢 Online</span>
+          </div>
+          <button
+            id="clearBtn"
+            class="clear-btn"
+            type="button"
+            disabled
+          >
+            Clear chat
+          </button>
+        </header>
+
+        <section id="messages" class="messages" aria-live="polite">
+          <div id="emptyState" class="empty-state">
+            <h2>How can I help today?</h2>
+            <p>
+              Ask a question below to stream a response in real time.
+            </p>
+            <div class="starter-grid">
+              <button
+                type="button"
+                class="starter-btn"
+                data-prompt="Explain SSE streaming in three simple sentences."
+              >
+                Explain SSE streaming
+              </button>
+              <button
+                type="button"
+                class="starter-btn"
+                data-prompt="Write a beginner-friendly Python function that checks if a number is prime."
+              >
+                Python prime checker
+              </button>
+              <button
+                type="button"
+                class="starter-btn"
+                data-prompt="Give me 4 practical study tips for learning web development."
+              >
+                Web dev study tips
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer">
+          <form id="chatForm" class="composer-form">
+            <textarea
+              id="messageInput"
+              class="message-input"
+              rows="1"
+              placeholder="Message Tanvi's GPT..."
+              aria-label="Message input"
+              autocomplete="off"
+            ></textarea>
+            <button id="sendBtn" class="send-btn" type="submit">Send</button>
+          </form>
+          <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const messagesEl = document.getElementById("messages");
+        const emptyStateEl = document.getElementById("emptyState");
+        const chatForm = document.getElementById("chatForm");
+        const messageInput = document.getElementById("messageInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const clearBtn = document.getElementById("clearBtn");
+
+        let history = [];
+        let isStreaming = false;
+        let activeController = null;
+
+        function autoResizeInput() {
+          messageInput.style.height = "auto";
+          messageInput.style.height = Math.min(messageInput.scrollHeight, 140) + "px";
+        }
+
+        function scrollToBottom() {
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function setStreamingState(streaming) {
+          isStreaming = streaming;
+          if (streaming) {
+            sendBtn.textContent = "Stop";
+            sendBtn.type = "button";
+            sendBtn.classList.add("stop");
+            sendBtn.disabled = false;
+          } else {
+            sendBtn.textContent = "Send";
+            sendBtn.type = "submit";
+            sendBtn.classList.remove("stop");
+            sendBtn.disabled = !messageInput.value.trim();
+          }
+        }
+
+        function createMessageBubble(role, initialText) {
+          if (emptyStateEl && emptyStateEl.parentNode) {
+            emptyStateEl.remove();
+          }
+
+          const row = document.createElement("div");
+          row.className = "message-row " + role;
+
+          const label = document.createElement("span");
+          label.className = "message-role";
+          label.textContent = role === "user" ? "You" : "Tanvi's GPT";
+
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+
+          const textNode = document.createTextNode(initialText || "");
+          bubble.appendChild(textNode);
+
+          row.appendChild(label);
+          row.appendChild(bubble);
+          messagesEl.appendChild(row);
+          clearBtn.disabled = false;
+          scrollToBottom();
+
+          return { row, bubble, textNode };
+        }
+
+        function parseSseData(rawData) {
+          try {
+            const parsed = JSON.parse(rawData);
+            if (typeof parsed === "string") {
+              return { token: parsed, error: null };
+            }
+            if (parsed && typeof parsed === "object" && parsed.error) {
+              return { token: "", error: String(parsed.error) };
+            }
+          } catch (_) {
+            // Fallback for plain text SSE payloads
+            return { token: rawData, error: null };
+          }
+          return { token: "", error: null };
+        }
+
+        async function sendMessage(text) {
+          const prompt = text.trim();
+          if (!prompt || isStreaming) {
+            return;
+          }
+
+          messageInput.value = "";
+          autoResizeInput();
+          createMessageBubble("user", prompt);
+
+          const bot = createMessageBubble("bot", "");
+          const cursor = document.createElement("span");
+          cursor.className = "cursor";
+          cursor.setAttribute("aria-hidden", "true");
+          bot.bubble.appendChild(cursor);
+
+          const previousHistory = history.slice(-20);
+          let assistantReply = "";
+          let encounteredError = false;
+
+          activeController = new AbortController();
+          setStreamingState(true);
+
+          try {
+            const response = await fetch("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: prompt,
+                history: previousHistory,
+              }),
+              signal: activeController.signal,
+            });
+
+            if (!response.ok) {
+              let errorMessage = "Request failed (HTTP " + response.status + ").";
+              try {
+                const errJson = await response.json();
+                if (errJson && errJson.error) {
+                  errorMessage = errJson.error;
+                }
+              } catch (_) {
+                if (response.status === 404) {
+                  errorMessage =
+                    "Could not reach /chat (HTTP 404). Run app.py with GROQ_API_KEY set to enable live streaming.";
+                }
+              }
+              throw new Error(errorMessage);
+            }
+
+            if (!response.body) {
+              throw new Error("Streaming is not supported in this browser.");
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+            let finished = false;
+
+            while (!finished) {
+              const { value, done } = await reader.read();
+              if (done) {
+                buffer += decoder.decode();
+              } else {
+                buffer += decoder.decode(value, { stream: true });
+              }
+
+              const events = buffer.split("\n\n");
+              buffer = done ? "" : events.pop() || "";
+
+              for (const eventBlock of events) {
+                const lines = eventBlock.split("\n");
+                for (const line of lines) {
+                  if (!line.startsWith("data:")) {
+                    continue;
+                  }
+                  const raw = line.slice(5).replace(/^ /, "");
+                  if (raw === "[DONE]") {
+                    finished = true;
+                    break;
+                  }
+                  const { token, error } = parseSseData(raw);
+                  if (error) {
+                    encounteredError = true;
+                    bot.row.classList.add("error");
+                    bot.textNode.nodeValue = assistantReply
+                      ? assistantReply + "\n\nError: " + error
+                      : "Error: " + error;
+                    finished = true;
+                    break;
+                  }
+                  if (token) {
+                    assistantReply += token;
+                    bot.textNode.nodeValue = assistantReply;
+                    scrollToBottom();
+                  }
+                }
+                if (finished) {
+                  break;
+                }
+              }
+
+              if (done) {
+                finished = true;
+              }
+            }
+
+            if (assistantReply && !encounteredError) {
+              history.push({ role: "user", content: prompt });
+              history.push({ role: "assistant", content: assistantReply });
+            } else if (!assistantReply && !encounteredError) {
+              bot.textNode.nodeValue = "No response was returned.";
+            }
+          } catch (err) {
+            if (err && err.name === "AbortError") {
+              if (assistantReply) {
+                history.push({ role: "user", content: prompt });
+                history.push({ role: "assistant", content: assistantReply });
+              } else {
+                bot.textNode.nodeValue = "Response stopped.";
+              }
+            } else {
+              bot.row.classList.add("error");
+              bot.textNode.nodeValue =
+                (err && err.message) || "Something went wrong. Please try again.";
+            }
+          } finally {
+            if (cursor.parentNode) {
+              cursor.remove();
+            }
+            activeController = null;
+            setStreamingState(false);
+            messageInput.focus();
+            scrollToBottom();
+          }
+        }
+
+        chatForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          sendMessage(messageInput.value);
+        });
+
+        sendBtn.addEventListener("click", function () {
+          if (isStreaming && activeController) {
+            activeController.abort();
+          }
+        });
+
+        messageInput.addEventListener("input", function () {
+          autoResizeInput();
+          if (!isStreaming) {
+            sendBtn.disabled = !messageInput.value.trim();
+          }
+        });
+
+        messageInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (!isStreaming) {
+              sendMessage(messageInput.value);
+            }
+          }
+        });
+
+        clearBtn.addEventListener("click", function () {
+          if (isStreaming && activeController) {
+            activeController.abort();
+          }
+          history = [];
+          messagesEl.innerHTML = "";
+          if (emptyStateEl) {
+            messagesEl.appendChild(emptyStateEl);
+          }
+          clearBtn.disabled = true;
+          messageInput.focus();
+        });
+
+        const starterButtons = document.querySelectorAll(".starter-btn");
+        starterButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const prompt = btn.getAttribute("data-prompt") || "";
+            sendMessage(prompt);
+          });
+        });
+
+        sendBtn.disabled = true;
+        messageInput.focus();
+      })();
+    </script>
+  </body>
+</html>
